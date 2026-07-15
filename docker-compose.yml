@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres_microservicios
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  servicio-paciente:
+    build: ./servicio-paciente
+    container_name: servicio_paciente
+    ports:
+      - "3001:3001"
+    environment:
+      DB_NAME: paciente
+      DB_USERNAME: postgres
+      DB_PASSWORD: root
+      DB_HOST: postgres
+      PORT: 3001
+    depends_on:
+      - postgres
+
+  servicio-medico:
+    build: ./servicio-medico
+    container_name: servicio_medico
+    ports:
+      - "3002:3002"
+    environment:
+      DB_NAME: medico
+      DB_USERNAME: postgres
+      DB_PASSWORD: root
+      DB_HOST: postgres
+      PORT: 3002
+    depends_on:
+      - postgres
+
+  servicio-cita:
+    build: ./servicio-cita
+    container_name: servicio_cita
+    ports:
+      - "3005:3003"
+    environment:
+      DB_NAME: cita
+      DB_USERNAME: postgres
+      DB_PASSWORD: root
+      DB_HOST: postgres
+      PORT: 3003
+      PACIENTES_SERVICE_URL: http://servicio-paciente:3001/api/pacientes/
+      MEDICOS_SERVICE_URL: http://servicio-medico:3002/api/medicos/
+    depends_on:
+      - postgres
+      - servicio-paciente
+      - servicio-medico
+
+volumes:
+  postgres_data:
